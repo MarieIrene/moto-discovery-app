@@ -39,7 +39,7 @@ export function AdminPassengerRow({ passenger, contactCount, onPress }: { passen
       <Avatar name={passenger.fullName} size={44} />
       <View style={styles.body}>
         <AppText variant="bodyStrong" numberOfLines={1}>{passenger.fullName}</AppText>
-        <AppText variant="caption" color="textMuted" numberOfLines={1}>{formatPhone(passenger.phone)} · {passenger.district}</AppText>
+        <AppText variant="caption" color="textMuted" numberOfLines={1}>{passenger.isGuest ? 'Guest, no account' : `${formatPhone(passenger.phone)} · ${passenger.district}`}</AppText>
         <View style={styles.badges}>
           <AccountBadge status={passenger.accountStatus} />
           <AppText variant="small" color="textMuted">{contactCount} calls · active {relativeTime(passenger.lastActiveAt)}</AppText>

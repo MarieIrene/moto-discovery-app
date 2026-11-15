@@ -173,9 +173,15 @@ export function appDataReducer(state: AppDataState, action: AppDataAction): AppD
     case 'passenger/setLocation': {
       const passenger = state.passengers.find((p) => p.id === action.passengerId);
       if (!passenger) return state;
-      // Small GPS jitter (under ~20 m) isn't worth a write.
+      // Small GPS jitter (under ~20 m) isn't worth a new point, but a passenger standing still is
+      // still live: refresh the timestamp at most once a minute so drivers don't see them as stale.
       const prev = passenger.location;
-      if (prev && Math.abs(prev.latitude - action.location.latitude) < 0.0002 && Math.abs(prev.longitude - action.location.longitude) < 0.0002) return state;
+      const jitter = !!prev && Math.abs(prev.latitude - action.location.latitude) < 0.0002 && Math.abs(prev.longitude - action.location.longitude) < 0.0002;
+      if (jitter) {
+        const age = passenger.locationUpdatedAt ? Date.parse(action.at) - Date.parse(passenger.locationUpdatedAt) : Infinity;
+        if (age < 60_000) return state;
+        return { ...state, passengers: updateById(state.passengers, action.passengerId, (p) => ({ ...p, locationUpdatedAt: action.at, lastActiveAt: action.at })) };
+      }
       return {
         ...state,
         passengers: updateById(state.passengers, action.passengerId, (p) => ({ ...p, location: action.location, locationUpdatedAt: action.at, lastActiveAt: action.at })),

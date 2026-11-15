@@ -57,7 +57,7 @@ export default function AdminPassengerDetail() {
       ) : null}
 
       <Section title="Summary">
-        <ListRow icon="call" title="Phone" subtitle={formatPhone(passenger.phone)} />
+        <ListRow icon="call" title="Phone" subtitle={passenger.isGuest ? 'None, using the app as a guest' : formatPhone(passenger.phone)} />
         <ListRow icon="location" title="District" subtitle={passenger.district} />
         <ListRow icon="calendar" title="Joined" subtitle={formatDate(passenger.joinedAt)} />
         <ListRow icon="pulse" title="Last active" subtitle={relativeTime(passenger.lastActiveAt)} />

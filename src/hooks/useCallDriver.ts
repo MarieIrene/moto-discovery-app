@@ -9,14 +9,15 @@ import { Driver } from '@/types';
 /** Records the contact locally, then hands off to the device dialler. */
 export function useCallDriver() {
   const { actions } = useAppData();
-  const { profile } = useSession();
+  const { selfPassengerId } = useSession();
   const actor = useActorName();
 
   return useCallback(
     async (driver: Pick<Driver, 'id' | 'fullName' | 'phone'>) => {
       const result = await openDialer(driver.phone);
       if (result.ok) {
-        if (profile) actions.recordContact(driver.id, profile.id, actor);
+        // Guests are recorded too, so the driver they called can see their pickup point.
+        if (selfPassengerId) actions.recordContact(driver.id, selfPassengerId, actor);
         return;
       }
       Alert.alert(
@@ -24,6 +25,6 @@ export function useCallDriver() {
         `This device can’t place phone calls. Dial ${formatPhone(driver.phone)} from a phone instead.`,
       );
     },
-    [actions, profile, actor],
+    [actions, selfPassengerId, actor],
   );
 }

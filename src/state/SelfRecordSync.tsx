@@ -48,14 +48,37 @@ export function buildSelfPassenger(profile: StoredProfile, existing?: Passenger)
   };
 }
 
+/** The record a guest's pickup point is stored on. Guests give no name or number. */
+export function buildGuestPassenger(id: string, existing?: Passenger): Passenger {
+  const now = new Date().toISOString();
+  return {
+    id,
+    fullName: 'Guest passenger',
+    phone: '',
+    district: 'Not given',
+    isGuest: true,
+    location: existing?.location,
+    locationUpdatedAt: existing?.locationUpdatedAt,
+    accountStatus: existing?.accountStatus ?? 'active',
+    statusReason: existing?.statusReason,
+    joinedAt: existing?.joinedAt ?? now,
+    lastActiveAt: now,
+  };
+}
+
 /**
  * Keeps the device user's own driver/passenger records in the shared demo data in step with their
  * profile: creates them after setup, updates them after edits, and restores them after a demo reset.
  * In production these records would be created by the backend at registration.
  */
 export function SelfRecordSync() {
-  const { profile } = useSession();
+  const { profile, isGuest, selfPassengerId } = useSession();
   const { data, ready, actions } = useAppData();
+
+  useEffect(() => {
+    if (!ready || !isGuest || !selfPassengerId) return;
+    if (!data.passengers.some((p) => p.id === selfPassengerId)) actions.upsertSelfPassenger(buildGuestPassenger(selfPassengerId), false);
+  }, [ready, isGuest, selfPassengerId, data.passengers, actions]);
 
   useEffect(() => {
     if (!ready || !profile) return;

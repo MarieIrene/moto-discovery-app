@@ -21,7 +21,7 @@ const TRAIL_LENGTH = 30;
 const DEMO_TICK_MS = 2500;
 
 /** A loop around the user's district town so the live map visibly moves when the demo location is on. */
-function demoPoint(centre: GeoPoint, step: number): GeoPoint {
+export function demoPoint(centre: GeoPoint, step: number): GeoPoint {
   const t = step / 24;
   return {
     latitude: centre.latitude + 0.004 * Math.sin(t * Math.PI * 2),

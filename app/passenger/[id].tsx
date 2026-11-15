@@ -1,8 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
 import { LiveMap } from '@/components/drivers/LiveMap';
 import { AppText, Avatar, Button, Card, EmptyState, Icon, IconName, Screen, ScreenHeader, Section, SimulatedNote } from '@/components/ui';
+import { isLiveFix } from '@/features/passenger/liveShare';
 import { useCanSeePassenger } from '@/hooks/useDriverPassengers';
 import { useLiveLocation } from '@/hooks/useLiveLocation';
 import { useSelfDriver } from '@/hooks/useSelfDriver';
@@ -38,6 +39,12 @@ export default function PassengerLocation() {
   const live = useLiveLocation((point) => {
     if (driver?.isAvailable) actions.setDriverLocation(driver.id, point);
   });
+  // Ticks so "updated 1 min ago" and the LIVE badge stay current between the passenger's updates.
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => setTick((t) => t + 1), 15_000);
+    return () => clearInterval(timer);
+  }, []);
 
   if (!contact) {
     return (
@@ -57,6 +64,8 @@ export default function PassengerLocation() {
   const me = live.point ?? driver?.location;
   const pickup = passenger.location;
   const km = me && pickup ? distanceKm(me, pickup) : null;
+  const isLive = isLiveFix(passenger.locationUpdatedAt);
+  const guest = !!passenger.isGuest;
 
   return (
     <Screen
@@ -64,14 +73,16 @@ export default function PassengerLocation() {
       footer={
         <>
           {pickup ? <Button label="Directions to pickup" icon="navigate" size="lg" fullWidth onPress={() => openDirections(pickup)} testID="directions" /> : null}
-          <View style={styles.actions}>
-            <View style={styles.flex}>
-              <Button label="Message" icon="chatbubbles" variant="secondary" fullWidth onPress={() => router.push({ pathname: '/chat/[peerId]', params: { peerId: passenger.id } })} />
+          {guest ? null : (
+            <View style={styles.actions}>
+              <View style={styles.flex}>
+                <Button label="Message" icon="chatbubbles" variant="secondary" fullWidth onPress={() => router.push({ pathname: '/chat/[peerId]', params: { peerId: passenger.id } })} />
+              </View>
+              <View style={styles.flex}>
+                <Button label="Call" icon="call" variant="secondary" fullWidth onPress={() => openDialer(passenger.phone)} />
+              </View>
             </View>
-            <View style={styles.flex}>
-              <Button label="Call" icon="call" variant="secondary" fullWidth onPress={() => openDialer(passenger.phone)} />
-            </View>
-          </View>
+          )}
         </>
       }
     >
@@ -80,7 +91,7 @@ export default function PassengerLocation() {
         <Avatar name={passenger.fullName} size={52} />
         <View style={styles.flex}>
           <AppText variant="heading">{passenger.fullName}</AppText>
-          <AppText color="textMuted">{formatPhone(passenger.phone)} · {passenger.district}</AppText>
+          <AppText color="textMuted">{guest ? 'Using the app without an account' : `${formatPhone(passenger.phone)} · ${passenger.district}`}</AppText>
           <AppText variant="caption" color="textMuted">
             {contact.via === 'message' ? 'Messaged' : 'Called'} you {relativeTime(contact.lastContactAt).toLowerCase()}
           </AppText>
@@ -100,8 +111,8 @@ export default function PassengerLocation() {
               viewer={me}
               driverLabel={`${passenger.fullName}, pickup point`}
               height={280}
-              live={!!passenger.locationUpdatedAt && Date.now() - new Date(passenger.locationUpdatedAt).getTime() < 15 * 60_000}
-              status={`Pickup point${passenger.locationUpdatedAt ? ` updated ${relativeTime(passenger.locationUpdatedAt).toLowerCase()}` : ''} · the blue motorcycle is you`}
+              live={isLive}
+              status={`${isLive ? 'Moving with the passenger' : 'Last known pickup point'}${passenger.locationUpdatedAt ? `, updated ${relativeTime(passenger.locationUpdatedAt).toLowerCase()}` : ''} · the blue motorcycle is you`}
             />
           </Section>
         </>
@@ -110,7 +121,7 @@ export default function PassengerLocation() {
       )}
 
       <SimulatedNote>
-        Passengers share their pickup point only with drivers they call or message. In this demo, sample passengers have fixed positions.
+        {`Passengers share their live position only with drivers they called or messaged in the last 2 hours, and only while their app is open. ${guest ? 'Guests have no phone number on file, so they call you from their own phone. ' : ''}In this demo, sample passengers have fixed positions.`}
       </SimulatedNote>
     </Screen>
   );

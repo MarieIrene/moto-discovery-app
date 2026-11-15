@@ -19,7 +19,7 @@ export type UserLocationState =
  */
 export function useUserLocation() {
   const { settings, updateSettings } = useSettings();
-  const { profile, activeRole } = useSession();
+  const { profile, activeRole, selfPassengerId } = useSession();
   const { actions } = useAppData();
   const demoPoint = demoLocationFor(profile?.district);
   const [state, setState] = useState<UserLocationState>({ status: 'loading' });
@@ -42,9 +42,10 @@ export function useUserLocation() {
 
   // A passenger's position becomes their pickup point, visible to drivers they call or message.
   const ready = state.status === 'ready' ? state.point : null;
+  const share = settings.shareLiveLocation && activeRole === 'passenger' ? selfPassengerId : null;
   useEffect(() => {
-    if (ready && profile && activeRole === 'passenger') actions.setPassengerLocation(profile.id, ready);
-  }, [ready?.latitude, ready?.longitude, profile?.id, activeRole, actions]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (ready && share) actions.setPassengerLocation(share, ready);
+  }, [ready?.latitude, ready?.longitude, share, actions]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const requestAccess = useCallback(async () => {
     const current = await getPermissionState();

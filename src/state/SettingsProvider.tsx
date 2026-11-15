@@ -5,6 +5,7 @@ import { AppSettings } from '@/types';
 export const DEFAULT_SETTINGS: AppSettings = {
   maxDiscoveryRadiusKm: 10,
   useDemoLocation: false,
+  shareLiveLocation: true,
   preferFallbackMap: false,
   simulateLoadErrors: false,
 };

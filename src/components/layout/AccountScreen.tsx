@@ -27,6 +27,20 @@ function DemoSettings({ district }: { district?: string }) {
   );
 }
 
+/** Passenger control for sending a live pickup point to drivers they recently called or messaged. */
+function LiveLocationSwitch() {
+  const { settings, updateSettings } = useSettings();
+  return (
+    <SwitchRow
+      icon="radio"
+      title="Share live location with drivers"
+      subtitle="Only drivers you called or messaged in the last 2 hours see where you are, while the app is open"
+      value={settings.shareLiveLocation}
+      onValueChange={(v) => updateSettings({ shareLiveLocation: v })}
+    />
+  );
+}
+
 function GuestAccount() {
   const { leaveGuestMode } = useSession();
   const { createAccount, signIn } = useAccountLinks();
@@ -48,6 +62,8 @@ function GuestAccount() {
       </Section>
 
       <Section title="Help">
+        <LiveLocationSwitch />
+        <Divider />
         <ListRow icon="lock-closed" title="Privacy & location" subtitle="Permissions and data on this device" onPress={() => router.push('/privacy')} />
         <Divider />
         <ListRow icon="shield-checkmark" title="Safety" subtitle="Riding tips and how to report a driver" onPress={() => router.push('/safety')} />
@@ -121,6 +137,12 @@ export function AccountScreen() {
         <ListRow icon="create" title="Edit profile" subtitle={canUseRole(profile.rolePreference, 'driver') ? 'Name, district and motorcycle' : 'Name and district'} onPress={() => router.push('/edit-profile')} />
         <Divider />
         <ListRow icon="lock-closed" title="Privacy & location" subtitle="Permissions and data on this device" onPress={() => router.push('/privacy')} />
+        {activeRole === 'passenger' ? (
+          <>
+            <Divider />
+            <LiveLocationSwitch />
+          </>
+        ) : null}
         <Divider />
         <ListRow icon="shield-checkmark" title="Safety" subtitle="Riding tips and how to report a driver" onPress={() => router.push('/safety')} />
       </Section>

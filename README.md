@@ -26,6 +26,19 @@ npm run typecheck       # tsc --noEmit (strict)
 
 If `npm install` reports version mismatches after an Expo update, run `npx expo install --fix`.
 
+### Android builds (small APKs)
+
+A phone only runs one CPU type, so the sideloaded APK is built for one type at a time instead of carrying every native library twice:
+
+```bash
+eas build -p android --profile preview            # 64-bit ARM (arm64-v8a): almost every phone from the last ~7 years
+eas build -p android --profile preview-32bit      # 32-bit ARM (armeabi-v7a): older phones and Android Go phones
+eas build -p android --profile preview-universal  # both in one APK (larger), if you don't know the phone
+eas build -p android --profile production         # Play Store bundle; Google Play sends each phone only its own type
+```
+
+If the `preview` APK says "App not installed" on a phone, that phone needs `preview-32bit`. The CPU types come from `ANDROID_ABIS` (read by `app.config.js`). All profiles share the same OTA update runtime.
+
 ### Demo credentials
 
 | What | Value |
@@ -140,7 +153,8 @@ This is a **front-end simulation**:
 - **Accounts:** sign in with phone number + password. Passwords are stored on the device as a salted SHA-256 hash in secure storage, never as plain text; 5 wrong tries lock the number for 30 seconds. Several accounts can exist on one phone.
 - **Chat:** passengers message drivers from the driver profile; both sides have a **Messages** tab with unread badges. Messages stay on this device, and sample drivers/passengers reply automatically.
 - **Passenger:** tabs are Home, Nearby, Messages, Recent, Account. After signing in a passenger lands on **Nearby**, a scrolling list of available drivers sorted nearest first. Search (button or keyboard key) looks across all of Rwanda by name, district, town or plate.
-- **Driver sees the passenger:** a passenger's position is their pickup point. Drivers see it only for passengers who called or messaged them: from **Passengers who contacted you** on the driver Home, from **Call logs**, or the pin in the chat. The screen shows distance, a map and **Directions to pickup** (Google Maps). Driver tabs are Home, Messages, Call logs, Account.
+- **Driver sees the passenger:** a passenger's position is their pickup point. Drivers see it only for passengers who called or messaged them: from **Passengers who contacted you** on the driver Home, from **Call logs**, or the pin in the chat. The screen shows distance, a map and **Directions to pickup** (Google Maps).
+- **Passenger live location:** after a passenger calls or messages a driver, their app streams their position (GPS, or a simulated walk with the demo location on) to that driver for 2 hours, while the passenger app is open. The driver's map shows **LIVE** while the position is under 2 minutes old, otherwise **LAST KNOWN**. Passengers see a "Sharing your live location" card on Home and can stop it there or under **Account → Share live location with drivers**. Guests share too: they get an anonymous "Guest passenger" record with no phone number, so the driver can see where they are but can't call or message them back. Driver tabs are Home, Messages, Call logs, Account.
 - **Availability** changes only on this device and is not published anywhere.
 - **Driver verification** collects photos of the national ID and driving permit plus a live selfie (front camera only, no gallery). They are stored on the device and shown side by side to the admin, who compares the faces manually. There is no automatic face matching or document check; approval is a local status change.
 - **Calls** open the device dialler with the number filled in. The app records a contact when the dialler opens, not when a call actually happens.
@@ -149,7 +163,7 @@ This is a **front-end simulation**:
 ## Known limitations
 
 - Only one device user exists at a time. Signing in with a different number creates a new local profile.
-- There is no real-time sync: other phones never see your changes.
+- There is no real-time sync: other phones never see your changes. Passenger live location therefore only reaches a driver on the same device (switch modes to see it); with a backend, `setPassengerLocation` becomes a throttled `PUT /passengers/me/location`.
 - On web, the dialler depends on the browser and OS. Native maps are replaced by the schematic map.
 - Mock dates are generated relative to when demo data was first created. Use **Reset demo data** to refresh them.
 - The UI is English only. Typography uses the system font.

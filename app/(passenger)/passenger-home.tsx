@@ -9,7 +9,9 @@ import { demoPlaceName } from '@/data/mock';
 import { filterNearbyDrivers } from '@/features/discovery/filterDrivers';
 import { useCallDriver } from '@/hooks/useCallDriver';
 import { useUnreadMessages } from '@/hooks/useChat';
+import { usePassengerShareStatus } from '@/hooks/usePassengerLiveShare';
 import { useUserLocation } from '@/hooks/useUserLocation';
+import { useSettings } from '@/state/SettingsProvider';
 import { pluralize } from '@/lib/format';
 import { useAppData } from '@/state/appData/AppDataProvider';
 import { useSession } from '@/state/SessionProvider';
@@ -37,6 +39,8 @@ export default function PassengerStart() {
   const { state } = useUserLocation();
   const call = useCallDriver();
   const unread = useUnreadMessages();
+  const share = usePassengerShareStatus();
+  const { updateSettings } = useSettings();
 
   const origin = state.status === 'ready' ? state.point : null;
   const nearby = useMemo(
@@ -97,6 +101,27 @@ export default function PassengerStart() {
           )}
         </Section>
 
+        {share.driverIds.length > 0 ? (
+          <Card tone={share.enabled ? 'tint' : undefined} style={styles.guest} testID="home-live-share">
+            <View style={styles.shareTitle}>
+              <Icon name={share.enabled ? 'radio' : 'eye-off'} size={20} color={share.enabled ? 'primary' : 'textMuted'} />
+              <AppText variant="bodyStrong">{share.enabled ? 'Sharing your live location' : 'Location sharing is off'}</AppText>
+            </View>
+            <AppText color="textMuted">
+              {share.enabled
+                ? `${pluralize(share.driverIds.length, 'driver')} you contacted can see where you are while this app is open, so they can come to you.`
+                : 'Drivers you contacted can’t see where you are. Turn sharing on so they can find you.'}
+            </AppText>
+            <Button
+              label={share.enabled ? 'Stop sharing' : 'Share my location'}
+              icon={share.enabled ? 'eye-off' : 'navigate'}
+              variant="secondary"
+              onPress={() => updateSettings({ shareLiveLocation: !share.enabled })}
+              testID="home-live-share-toggle"
+            />
+          </Card>
+        ) : null}
+
         {isGuest ? (
           <Card style={styles.guest} testID="home-guest-card">
             <AppText variant="bodyStrong">You’re browsing as a guest</AppText>
@@ -124,6 +149,7 @@ const styles = StyleSheet.create({
   place: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
   scroll: { padding: spacing.lg, gap: spacing.lg, width: '100%', maxWidth: 640, alignSelf: 'center' },
   guest: { gap: spacing.sm },
+  shareTitle: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   hero: { backgroundColor: colors.primaryPressed, borderColor: colors.primaryPressed, gap: spacing.xs },
   shortcuts: { flexDirection: 'row', gap: spacing.sm },
   shortcut: { flex: 1, alignItems: 'center', gap: spacing.xs, paddingVertical: spacing.md, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border },

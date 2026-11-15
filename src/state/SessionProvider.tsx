@@ -28,6 +28,8 @@ interface DeviceFlags {
   locationPromptSeen: boolean;
   /** Browsing as a passenger without an account. Cleared when anyone signs in. */
   guest?: boolean;
+  /** Stable id for this device's guest passenger, so drivers a guest calls can see their pickup point. */
+  guestId?: string;
 }
 
 type ConfirmResult = { ok: true } | { ok: false; message: string };
@@ -40,6 +42,8 @@ interface SessionContextValue {
   flags: DeviceFlags;
   /** No account: can find, view and call drivers, but not message, report or keep a call history. */
   isGuest: boolean;
+  /** The passenger record this device acts as: the account's id, or the guest id in guest mode. */
+  selfPassengerId: string | null;
   pendingAuth: PendingAuth | null;
   draftRole: RolePreference | null;
   completeOnboarding: () => void;
@@ -264,10 +268,16 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   }, [session]);
 
   const isGuest = !session && !!flags.guest;
+  const selfPassengerId = profile?.id ?? (isGuest ? flags.guestId ?? null : null);
+
+  // Guests from before guest ids existed get one the next time the app starts.
+  useEffect(() => {
+    if (ready && isGuest && !flags.guestId) saveFlags({ guestId: createId('guest') });
+  }, [ready, isGuest, flags.guestId, saveFlags]);
 
   const value = useMemo<SessionContextValue>(
     () => ({
-      ready, session, profile, activeRole: isGuest ? 'passenger' : activeRole, flags, isGuest, pendingAuth, draftRole,
+      ready, session, profile, activeRole: isGuest ? 'passenger' : activeRole, flags, isGuest, selfPassengerId, pendingAuth, draftRole,
       completeOnboarding: () => saveFlags({ onboardingComplete: true }),
       markLocationPromptSeen: () => saveFlags({ locationPromptSeen: true }),
       continueAsGuest: () => saveFlags({ guest: true }),
@@ -276,7 +286,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       chooseRole: setDraftRole,
       completeProfile, updateProfile, switchRole, signInAdmin, signOut, deleteLocalAccount,
     }),
-    [ready, session, profile, activeRole, flags, isGuest, pendingAuth, draftRole, saveFlags, beginAuth, signIn, resendOtp, confirmOtp, completeProfile, updateProfile, switchRole, signInAdmin, signOut, deleteLocalAccount],
+    [ready, session, profile, activeRole, flags, isGuest, selfPassengerId, pendingAuth, draftRole, saveFlags, beginAuth, signIn, resendOtp, confirmOtp, completeProfile, updateProfile, switchRole, signInAdmin, signOut, deleteLocalAccount],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

@@ -64,6 +64,8 @@ export interface Passenger {
    */
   location?: GeoPoint;
   locationUpdatedAt?: string;
+  /** Someone using the app without an account: no phone number or messaging, but they can still share a pickup point. */
+  isGuest?: boolean;
   accountStatus: AccountStatus;
   statusReason?: string;
   joinedAt: string;
@@ -174,6 +176,8 @@ export interface AppSettings {
   /** Upper bound for the passenger radius filter. Set by admin. */
   maxDiscoveryRadiusKm: number;
   useDemoLocation: boolean;
+  /** Passenger choice: keep sending a live pickup point to drivers they recently called or messaged. */
+  shareLiveLocation: boolean;
   preferFallbackMap: boolean;
   simulateLoadErrors: boolean;
 }
