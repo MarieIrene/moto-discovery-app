@@ -6,7 +6,22 @@
       "android": {
         "buildType": "apk"
       },
+      "env": {
+        "ANDROID_ABIS": "arm64-v8a"
+      },
       "channel": "preview"
+    },
+    "preview-32bit": {
+      "extends": "preview",
+      "env": {
+        "ANDROID_ABIS": "armeabi-v7a"
+      }
+    },
+    "preview-universal": {
+      "extends": "preview",
+      "env": {
+        "ANDROID_ABIS": "armeabi-v7a,arm64-v8a"
+      }
     },
     "production": {
       "environment": "production",
