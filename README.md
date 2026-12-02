@@ -4,6 +4,8 @@ A mobile prototype for finding available motorcycle taxi drivers anywhere in Rwa
 
 Everything runs on the device. There is no backend and no real OTP; live location is shared only within this device's demo data. Every simulated behaviour is labelled in the UI.
 
+> **Backend:** the REST + WebSocket API for this app lives in [`backend/`](backend/) (Node.js, Express, PostgreSQL, Prisma, Socket.IO). See [`backend/README.md`](backend/README.md) to run it. The mobile app below still runs on its built-in demo data until it is connected to that API.
+
 ---
 
 ## Quick start
