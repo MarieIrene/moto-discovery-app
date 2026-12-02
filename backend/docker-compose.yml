@@ -1,0 +1,18 @@
+# Starts a local PostgreSQL 16 database for development.
+#   docker compose up -d
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: moto-discovery-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: moto
+      POSTGRES_PASSWORD: moto
+      POSTGRES_DB: moto_discovery
+    ports:
+      - "5432:5432"
+    volumes:
+      - moto_pgdata:/var/lib/postgresql/data
+
+volumes:
+  moto_pgdata:
