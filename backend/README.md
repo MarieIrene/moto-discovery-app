@@ -8,6 +8,24 @@ REST + WebSocket backend for **Moto Discovery**, a platform that connects passen
 
 ## 1. Quick start
 
+### Easiest: one command, nothing else to install
+
+Needs only Node.js 20+. No PostgreSQL install, no Docker, no database password.
+
+```bash
+npm install                     # once
+copy .env.example .env          # once (macOS/Linux: cp .env.example .env)
+npm run local                   # every time you want to run the backend
+```
+
+`npm run local` starts a private PostgreSQL inside the project (folder `.local-db/`, port 5433), creates the tables, loads the demo data the first time, refreshes the demo drivers' GPS, and starts the API on http://localhost:4000. The very first run takes a few minutes; after that about 40 seconds. Press **Ctrl+C** to stop everything. Delete `.local-db/` to start again from empty demo data.
+
+For tests or Prisma Studio, run `npm run local -- --db-only` in one terminal and `npm test` / `npm run db:studio` in another.
+
+> With `npm run local`, set `DATABASE_URL` in `.env` to `postgresql://moto:moto@localhost:5433/moto_discovery?schema=public` so the other commands (`db:studio`, `demo:locations`...) use the same database.
+
+### Or: Docker / your own PostgreSQL
+
 ```bash
 # 1. install dependencies (also generates the Prisma client)
 npm install
@@ -48,7 +66,8 @@ npm run dev
 
 | Command | Does |
 |---|---|
-| `npm run dev` | Start with auto-reload |
+| `npm run local` | **Everything in one command**: built-in database + migrations + demo data + API |
+| `npm run dev` | Start the API with auto-reload (database must already be running) |
 | `npm run build` / `npm start` | Compile to `dist/` and run in production |
 | `npm test` | Unit + integration tests (Jest + Supertest) |
 | `npm run db:migrate` | Create a new migration after editing `schema.prisma` |
